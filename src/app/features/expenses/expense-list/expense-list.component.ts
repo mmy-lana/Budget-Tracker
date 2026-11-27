@@ -22,22 +22,30 @@ import { ExpenseEditorComponent } from '../expense-editor/expense-editor.compone
           <app-button variant="outline" (btnClick)="exportExcel()">
             📥 Export Excel
           </app-button>
-          <app-button variant="primary" (btnClick)="isModalOpen.set(true)">
+          <app-button variant="primary" (btnClick)="openCreateModal()">
             + New Record
           </app-button>
         </div>
       </div>
 
+      <!-- REL-005: inline failure state for background write actions (aria-live) -->
+      @if (actionError()) {
+        <p role="alert" aria-live="assertive" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          {{ actionError() }}
+        </p>
+      }
+
       <app-data-table
         [expenses]="expenseService.expenses()"
-        (editItem)="activeEditItem.set($event); isModalOpen.set(true)"
+        (editItem)="openEditModal($event)"
         (deleteItem)="onDelete($event)">
       </app-data-table>
 
       @if (isModalOpen()) {
         <app-expense-editor
           [editingItem]="activeEditItem()"
-          (closeModal)="isModalOpen.set(false)"
+          [errorMessage]="editorError()"
+          (closeModal)="closeModal()"
           (saveItem)="onSave($event)">
         </app-expense-editor>
       }
@@ -51,18 +59,49 @@ export class ExpenseListComponent {
   isModalOpen = signal<boolean>(false);
   activeEditItem = signal<any>(null);
 
-  async onSave(data: any): Promise<void> {
-    if (this.activeEditItem()) {
-      await this.expenseService.updateExpense(this.activeEditItem().id, data);
-    } else {
-      await this.expenseService.addExpense(data);
-    }
+  // REL-005: inline failure states (aria-live) instead of stuck modals.
+  editorError = signal<string>('');
+  actionError = signal<string>('');
+
+  openCreateModal(): void {
+    this.activeEditItem.set(null);
+    this.editorError.set('');
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(item: any): void {
+    this.activeEditItem.set(item);
+    this.editorError.set('');
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
     this.isModalOpen.set(false);
+    this.editorError.set('');
+  }
+
+  async onSave(data: any): Promise<void> {
+    // REL-005: keep the modal open and report honestly when the write fails.
+    try {
+      if (this.activeEditItem()) {
+        await this.expenseService.updateExpense(this.activeEditItem().id, data);
+      } else {
+        await this.expenseService.addExpense(data);
+      }
+      this.closeModal();
+    } catch (err: any) {
+      this.editorError.set(`Could not save the expense: ${err?.message || 'unknown error'}`);
+    }
   }
 
   async onDelete(id: string): Promise<void> {
     if (confirm('Delete this record?')) {
-      await this.expenseService.deleteExpense(id);
+      try {
+        await this.expenseService.deleteExpense(id);
+        this.actionError.set('');
+      } catch (err: any) {
+        this.actionError.set(`Could not delete the record: ${err?.message || 'unknown error'}`);
+      }
     }
   }
 

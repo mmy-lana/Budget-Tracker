@@ -6,3 +6,18 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+// A11Y-001: placeholder text is real text — meet 4.5:1 against the input
+// surfaces instead of relying on the (failing) browser-default gray.
+input::placeholder,
+textarea::placeholder {
+  color: #64748b; // slate-500 — 4.7:1 on the light input backgrounds
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8; // slate-400 on dark input surfaces
+  }
+}

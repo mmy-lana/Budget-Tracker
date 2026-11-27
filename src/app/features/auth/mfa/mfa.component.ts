@@ -61,9 +61,31 @@ export class MfaComponent {
       await this.authService.verifyMfaChallenge(this.code());
       this.router.navigate(['/dashboard']);
     } catch (err: any) {
-      this.errorMessage.set('Invalid authentication code.');
+      // BUG-011: report the real error class — a missing MFA session or a
+      // failed profile fetch must not masquerade as "Invalid authentication
+      // code." (that misled MFA troubleshooting).
+      this.errorMessage.set(this.describeVerifyError(err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  // BUG-011: map the actual failure classes to accurate, actionable messages.
+  private describeVerifyError(err: any): string {
+    const code = String(err?.code || '');
+    const message = String(err?.message || '');
+    if (/No MFA session/i.test(message)) {
+      return 'Your verification session has expired. Please sign in again to request a new challenge.';
+    }
+    if (code === 'auth/invalid-verification-code' || code === 'auth/missing-verification-code') {
+      return 'Invalid authentication code.';
+    }
+    if (code === 'auth/code-expired' || /expired/i.test(message)) {
+      return 'The verification code has expired. Please sign in again or use a fresh code.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error while verifying. Please check your connection and try again.';
+    }
+    return `Verification failed: ${message || code || 'unknown error'}. Please try again.`;
   }
 }

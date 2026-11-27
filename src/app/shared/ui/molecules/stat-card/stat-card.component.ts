@@ -34,7 +34,7 @@ import { CurrencyIdrPipe } from '../../../pipes/currency-idr.pipe';
       </div>
 
       @if (subtext()) {
-        <p class="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+        <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
           {{ subtext() }}
         </p>
       }

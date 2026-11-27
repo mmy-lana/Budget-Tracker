@@ -1,11 +1,21 @@
 // @ts-nocheck
 /* cspell:disable */
+
+// REL-004 (BATCH-07) — PARITY NOTICE.
+// This Supabase (Deno Edge) function and `api/telegram-webhook.js` (Vercel
+// Node.js/CJS) are two independent implementations of the same Telegram bot.
+// They cannot share one module: different runtimes and module systems with no
+// common build step, so full unification is deliberately deferred (rationale
+// in SECURITY_RUNBOOK.md §I). Until one variant is retired, EVERY behavior
+// change or fix MUST be mirrored in both files. `api/telegram-webhook.js` is
+// the canonical reference implementation; this copy must track it.
+
 declare const Deno: any;
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-const ALLOWED_CHAT_IDS = (Deno.env.get("TELEGRAM_AUTHORIZED_CHAT_IDS") || "").split(",");
+const ALLOWED_CHAT_IDS = (Deno.env.get("TELEGRAM_AUTHORIZED_CHAT_IDS") || "").split(",").map((id: string) => id.trim()).filter(Boolean);
 const FIREBASE_PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID") || "positive-harbor-723";
 
 interface TelegramMessage {
@@ -17,9 +27,37 @@ interface TelegramMessage {
   date: number;
 }
 
+// BUG-006: '.' is a thousands separator ONLY when every dot group holds exactly
+// three digits (50.000 → 50000, 1.234.567 → 1234567). Any other dot is a
+// decimal point (50.5 → 50.5, so 50.5k → 50500 — not 505000).
+function parseAmountNumber(numStr: string): number {
+  const parts = String(numStr).split(".");
+  const groupedThousands = parts.length > 1
+    && parts[0].length >= 1 && parts[0].length <= 3
+    && parts.slice(1).every((p: string) => /^\d{3}$/.test(p));
+  if (groupedThousands) return parseFloat(parts.join(""));
+  return parseFloat(parts[0] + (parts.length > 1 ? "." + parts.slice(1).join("") : ""));
+}
+
+// BUG-006: an explicit minus sign must never be silently dropped — a negative
+// amount is rejected with guidance instead of being logged as a positive entry.
+function hasExplicitNegative(text: string): boolean {
+  return /(^|[\s(\[-])-\s*\d/.test(text);
+}
+
 serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  // SEC-003: authenticate the request origin. Telegram delivers the shared
+  // secret set via setWebhook's secret_token as X-Telegram-Bot-Api-Secret-Token.
+  // Fail closed: reject when the server-side secret is not configured or when
+  // the header is absent or mismatched.
+  const webhookSecret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET_TOKEN") || "";
+  const providedSecret = req.headers.get("x-telegram-bot-api-secret-token");
+  if (!webhookSecret || providedSecret !== webhookSecret) {
+    return new Response("Forbidden", { status: 403 });
   }
 
   try {
@@ -34,16 +72,20 @@ serve(async (req: Request) => {
     const rawText = (message.text || message.caption || "").replace(/['"]/g, '').trim();
     const cleanLower = rawText.toLowerCase();
 
+    // Chat ID Whitelist Guard (fail closed: empty/missing whitelist ⇒ reject all)
+    if (ALLOWED_CHAT_IDS.length === 0) {
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    if (!ALLOWED_CHAT_IDS.includes(chatId)) {
+      await sendTelegramMessage(chatId, "⛔ *Access Denied:* Your Telegram Chat ID is not authorized to log expenses on this Budget Tracker instance.");
+      return new Response("Unauthorized", { status: 200 });
+    }
+
     // Bot Helper Command: /myid
     if (cleanLower === "/myid" || cleanLower === "/id") {
       await sendTelegramMessage(chatId, `🆔 *Your Telegram Chat ID:* \`${chatId}\`\n\nAdd this Chat ID to \`TELEGRAM_AUTHORIZED_CHAT_IDS\` in your environment variables.`);
       return new Response("myid_replied", { status: 200 });
-    }
-
-    // Chat ID Whitelist Guard
-    if (ALLOWED_CHAT_IDS.length > 0 && ALLOWED_CHAT_IDS[0] !== "" && !ALLOWED_CHAT_IDS.includes(chatId)) {
-      await sendTelegramMessage(chatId, "⛔ *Access Denied:* Your Telegram Chat ID is not authorized to log expenses on this Budget Tracker instance.");
-      return new Response("Unauthorized", { status: 200 });
     }
 
     // Help Menu Command
@@ -80,6 +122,10 @@ serve(async (req: Request) => {
             const f = doc.fields || {};
             if (f.date?.stringValue === today) {
               const itemTitle = f.title?.stringValue || "Item";
+              const itemSubCat = f.subCategory?.stringValue || "";
+              const isDebtRow = itemSubCat === "receivable" || itemSubCat === "payable" || itemSubCat === "settled_nalangin"
+                || /^\[(Settled\s+)?(Tagihan|Hutang)\]/i.test(itemTitle);
+              if (isDebtRow) continue;
               const itemAmt = Number(f.amount?.doubleValue || f.amount?.integerValue || 0);
               todayTotal += itemAmt;
               itemListText += `• *${itemTitle}*: Rp ${itemAmt.toLocaleString("id-ID")}\n`;
@@ -271,13 +317,19 @@ serve(async (req: Request) => {
       const isTagihan = cleanLower.startsWith("tagihan");
       const textWithoutPrefix = rawText.replace(/^(tagihan|hutang)\s+/i, "").trim();
 
+      // BUG-006: reject explicit negative amounts instead of dropping the minus.
+      if (hasExplicitNegative(textWithoutPrefix)) {
+        await sendTelegramMessage(chatId, "⛔ *Negative amounts are not supported.* Log the debt with a positive amount (e.g. `tagihan ilyas 50k pecel ayam`).");
+        return new Response("negative_amount_rejected", { status: 200 });
+      }
+
       const amtMatch = textWithoutPrefix.match(/(\d+[\d\.]*)\s*(rb|k|ribu|rupiah|idr)?/i);
       let amount = 0;
       let amtRaw = "";
       if (amtMatch) {
         amtRaw = amtMatch[0];
-        let numStr = amtMatch[1].replace(/\./g, "");
-        let num = parseFloat(numStr);
+        // BUG-006: '.' is decimal vs thousands separator per parseAmountNumber.
+        let num = parseAmountNumber(amtMatch[1]);
         let unit = (amtMatch[2] || "").toLowerCase();
         if (unit === "rb" || unit === "k" || unit === "ribu") num *= 1000;
         amount = num;
@@ -404,7 +456,9 @@ serve(async (req: Request) => {
         const title = pendingData.title || 'Expense';
         const amount = pendingData.amount || pendingData.totalAmount || 0;
         const quantity = pendingData.quantity || 1;
-        const unitPrice = pendingData.unitPrice || amount;
+        // BUG-012: integer-Rupiah at write — legacy pending rows may hold a
+        // float unitPrice (mirrors api/telegram-webhook.js).
+        const unitPrice = Math.round(pendingData.unitPrice || amount);
 
         await fetch(expensesUrl, {
           method: "POST",
@@ -435,6 +489,14 @@ serve(async (req: Request) => {
         await sendTelegramMessage(chatId, "⚠️ No pending expense found to confirm.");
         return new Response("No pending entry", { status: 200 });
       }
+    }
+
+    // BUG-006: an explicit minus sign must never be silently dropped into a
+    // positive expense ("refund -50000" used to become +50000) — reject with
+    // guidance instead.
+    if (hasExplicitNegative(rawText)) {
+      await sendTelegramMessage(chatId, "⛔ *Negative amounts are not supported.* To record a refund, edit or delete the original expense in the web app.");
+      return new Response("negative_amount_rejected", { status: 200 });
     }
 
     const parsedExpense = parseExpenseText(rawText);
@@ -482,7 +544,9 @@ serve(async (req: Request) => {
 
     return new Response(JSON.stringify({ success: true, pendingId: shortId }), { status: 200 });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500 });
+    // SEC-003: never echo internal error text to callers.
+    console.error("telegram-webhook error:", err);
+    return new Response(JSON.stringify({ error: "Internal Server Error" }), { status: 500 });
   }
 });
 
@@ -492,7 +556,8 @@ function parseExpenseText(text: string) {
   const amountMatch = clean.match(/(\d+[\d\.]*)\s*(rupiah|rb|k|idr)?/i);
   let amount = 0;
   if (amountMatch) {
-    let rawNum = parseFloat(amountMatch[1].replace(/\./g, ''));
+    // BUG-006: '.' is decimal vs thousands separator per parseAmountNumber.
+    let rawNum = parseAmountNumber(amountMatch[1]);
     const unit = (amountMatch[2] || '').toLowerCase();
     if (unit === 'rb' || unit === 'k') rawNum *= 1000;
     amount = rawNum;
@@ -501,7 +566,9 @@ function parseExpenseText(text: string) {
   const qtyMatch = clean.match(/(\d+)\s*(cups|pcs|pack|botol|porsi|buah|ikat)/i);
   const quantity = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
 
-  let category = "daily";
+  // BUG-007: 'daily' is not a member of the model's ExpenseCategory union —
+  // default to 'other' so bot rows always carry a valid category.
+  let category = "other";
   if (/kopi|coffee|makan|nasi|ayam|ikan|buah|pisang|alpukat|beras|cabai|bawang/i.test(clean)) {
     category = "food";
   } else if (/wifi|listrik|ipl|pulsa|kuota|laundry|gas|catridge|service/i.test(clean)) {
@@ -515,7 +582,25 @@ function parseExpenseText(text: string) {
     .replace(/(\d+)\s*(cups|pcs|pack|botol|porsi|buah|ikat)/gi, '')
     .trim() || "Expense";
 
-  return { title, amount, quantity, category };
+  // REL-004 parity with api/telegram-webhook.js (canonical): bot rows must
+  // carry a model-valid subCategory (BUG-007) and an integer-Rupiah unitPrice
+  // (BUG-012). Previously this function returned neither field while the
+  // callers below read `parsedExpense.unitPrice` / `parsedExpense.subCategory`
+  // — leaving both undefined in every pending/expenses write.
+  let subCategory = "other";
+  if (category === "food") {
+    subCategory = "resto_dining";
+    if (/kopi|coffee|cafe/i.test(clean)) subCategory = "cafe_coffee";
+    else if (/gofood|grabfood|shopeefood/i.test(clean)) subCategory = "online_delivery";
+    else if (/beras|minyak|sayur|buah|daging|telur/i.test(clean)) subCategory = "ingredients";
+    else if (/snack|cemilan|biskuit/i.test(clean)) subCategory = "snacks";
+  } else if (category === "fixed") {
+    subCategory = "fixed";
+  } else if (category === "vehicle") {
+    subCategory = "vehicle";
+  }
+
+  return { title, amount, quantity, category, subCategory, unitPrice: quantity > 0 ? Math.round(amount / quantity) : amount };
 }
 
 async function sendTelegramMessage(chatId: string, text: string) {

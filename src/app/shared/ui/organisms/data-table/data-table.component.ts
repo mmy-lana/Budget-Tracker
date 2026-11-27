@@ -21,7 +21,7 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
             <button
               (click)="activeTab.set(tab.id)"
               [class]="activeTab() === tab.id 
-                ? 'bg-emerald-600 text-white font-semibold shadow-sm' 
+                ? 'bg-emerald-700 text-white font-semibold shadow-sm' 
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
               class="px-3 py-1.5 text-xs rounded-xl transition-all whitespace-nowrap">
               {{ tab.label }}
@@ -58,7 +58,7 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
 
           @if (activeTimeframe() === 'custom') {
             <div class="flex items-center gap-1 pl-2 border-l border-slate-200 dark:border-slate-700 font-bold text-[11px]">
-              <select [value]="selectedMonth()" (change)="selectedMonth.set($any($event.target).value)" class="bg-transparent outline-none">
+              <select [value]="selectedMonth()" (change)="selectedMonth.set($any($event.target).value)" aria-label="Filter by month" class="bg-transparent outline-none px-2 py-1.5 min-h-[24px] rounded-lg">
                 <option value="all">All Months</option>
                 <option value="01">Jan (01)</option>
                 <option value="02">Feb (02)</option>
@@ -73,7 +73,7 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
                 <option value="11">Nov (11)</option>
                 <option value="12">Dec (12)</option>
               </select>
-              <select [value]="selectedYear()" (change)="selectedYear.set($any($event.target).value)" class="bg-transparent outline-none">
+              <select [value]="selectedYear()" (change)="selectedYear.set($any($event.target).value)" aria-label="Filter by year" class="bg-transparent outline-none px-2 py-1.5 min-h-[24px] rounded-lg">
                 <option value="all">All Years</option>
                 <option value="2025">2025</option>
                 <option value="2026">2026</option>
@@ -91,10 +91,11 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
           <input 
             type="text"
             placeholder="Search expenses..."
+            aria-label="Search expenses"
             [value]="searchTerm()"
             (input)="onSearch($event)"
             class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500" />
-          <svg class="w-4 h-4 absolute left-3 top-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 absolute left-3 top-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
         </div>
@@ -103,7 +104,7 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
       <!-- Table -->
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 uppercase text-xs font-semibold tracking-wider">
+          <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-600 uppercase text-xs font-semibold tracking-wider">
             <tr>
               <th class="px-5 py-3.5">Date</th>
               <th class="px-5 py-3.5">Item</th>
@@ -119,14 +120,14 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
               <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                 <td class="px-5 py-4 whitespace-nowrap text-xs text-slate-500">
                   <div class="font-semibold text-slate-900 dark:text-slate-100">{{ item.date }}</div>
-                  <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-medium">
+                  <div class="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-medium">
                     {{ item.createdAt ? (item.createdAt | date:'HH:mm:ss') : '00:00:00' }}
                   </div>
                 </td>
                 <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">
                   {{ item.title }}
                   @if (item.storeName) {
-                    <span class="block text-[10px] text-slate-400 font-normal">📍 {{ item.storeName }}</span>
+                    <span class="block text-[10px] text-slate-500 font-normal">📍 {{ item.storeName }}</span>
                   }
                 </td>
                 <td class="px-5 py-4">
@@ -135,28 +136,28 @@ export type CategoryTab = 'all' | 'food' | 'fixed' | 'vehicle' | 'entertainment'
                   </app-badge>
                 </td>
                 <td class="px-5 py-4 text-xs font-medium">{{ item.quantity }}</td>
-                <td class="px-5 py-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                <td class="px-5 py-4 text-right font-bold text-emerald-700 dark:text-emerald-400">
                   {{ item.amount | currencyIdr }}
                 </td>
                 <td class="px-5 py-4 text-center">
                   @if (item.receiptImageUrl) {
                     <button 
                       (click)="viewReceipt.emit(item.receiptImageUrl)" 
-                      class="text-xs text-emerald-600 hover:underline font-medium">
+                      class="px-2 py-1.5 min-h-[24px] rounded-lg text-xs text-emerald-700 hover:underline font-medium">
                       View
                     </button>
                   } @else {
-                    <span class="text-xs text-slate-400">-</span>
+                    <span class="text-xs text-slate-500">-</span>
                   }
                 </td>
                 <td class="px-5 py-4 text-right space-x-2">
-                  <button (click)="editItem.emit(item)" class="text-xs text-slate-500 hover:text-emerald-600 font-medium">Edit</button>
-                  <button (click)="deleteItem.emit(item.id)" class="text-xs text-rose-500 hover:text-rose-700 font-medium">Delete</button>
+                  <button (click)="editItem.emit(item)" class="px-2 py-1.5 min-h-[24px] rounded-lg text-xs text-slate-600 hover:text-emerald-700 font-medium">Edit</button>
+                  <button (click)="deleteItem.emit(item.id)" class="px-2 py-1.5 min-h-[24px] rounded-lg text-xs text-rose-600 hover:text-rose-800 font-medium">Delete</button>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="px-5 py-8 text-center text-slate-400">
+                <td colspan="7" class="px-5 py-8 text-center text-slate-500">
                   No expense records found.
                 </td>
               </tr>
@@ -212,8 +213,14 @@ export class DataTableComponent {
         matchesTf = item.date === todayStr;
       } else if (tf === 'week') {
         const itemDate = new Date(item.date);
+        // BUG-009: Sunday (getDay() === 0) must map to day 7 — without the
+        // `|| 7` the window slides to NEXT week and both Sunday and Monday
+        // items vanish from "This Week". Work on a clone so the clock (`now`)
+        // is never mutated. Same pattern as ExpenseService.calculateSummary.
         const now = new Date();
-        const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 1));
+        const startOfWeek = new Date(now);
+        const day = startOfWeek.getDay() || 7;
+        startOfWeek.setDate(startOfWeek.getDate() - day + 1);
         startOfWeek.setHours(0, 0, 0, 0);
         const endOfWeek = new Date(startOfWeek);
         endOfWeek.setDate(endOfWeek.getDate() + 6);

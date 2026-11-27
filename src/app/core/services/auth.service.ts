@@ -35,15 +35,16 @@ export class AuthService {
   private mfaResolver: MultiFactorResolver | null = null;
 
   constructor() {
-    getRedirectResult(this.firebaseService.auth).then((result) => {
-      if (result) {
-        this.syncUserProfile(result.user);
-      }
-    });
+    getRedirectResult(this.firebaseService.auth)
+      .then((result) => (result ? this.syncUserProfile(result.user) : Promise.resolve()))
+      .catch((err) => this.reportProfileSyncFailure(err));
 
-    onAuthStateChanged(this.firebaseService.auth, async (firebaseUser) => {
+    onAuthStateChanged(this.firebaseService.auth, (firebaseUser) => {
       if (firebaseUser) {
-        await this.syncUserProfile(firebaseUser);
+        // Never float the profile sync: a getDoc/network rejection must be
+        // surfaced through authState instead of an unhandled promise
+        // rejection (BUG-011 family — accurate auth error reporting).
+        this.syncUserProfile(firebaseUser).catch((err) => this.reportProfileSyncFailure(err));
       } else {
         this.authState.set({
           user: null,
@@ -54,6 +55,15 @@ export class AuthService {
         });
       }
     });
+  }
+
+  private reportProfileSyncFailure(err: any): void {
+    console.error('Failed to sync user profile:', err);
+    this.authState.update(s => ({
+      ...s,
+      isLoading: false,
+      error: err?.message || 'Failed to load the user profile.'
+    }));
   }
 
   async loginWithEmail(email: string, pass: string): Promise<void> {

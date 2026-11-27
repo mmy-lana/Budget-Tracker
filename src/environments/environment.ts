@@ -8,6 +8,11 @@ export const environment = {
     messagingSenderId: process.env['NG_APP_FIREBASE_MESSAGING_SENDER_ID'] || '',
     appId: process.env['NG_APP_FIREBASE_APP_ID'] || ''
   },
-  telegramBotToken: process.env['NG_APP_TELEGRAM_BOT_TOKEN'] || '',
-  authorizedChatIds: (process.env['NG_APP_TELEGRAM_AUTHORIZED_CHAT_IDS'] || '').split(',')
+  // SEC-002: the Telegram bot token is a server-side secret. It must never
+  // appear on the client env surface (it is read only by the serverless
+  // webhook from TELEGRAM_BOT_TOKEN; see .env.example / SECURITY_RUNBOOK.md).
+  authorizedChatIds: (process.env['NG_APP_TELEGRAM_AUTHORIZED_CHAT_IDS'] || '')
+    .split(',')
+    .map((id: string) => id.trim())
+    .filter(Boolean)
 };

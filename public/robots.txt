@@ -1,0 +1,6 @@
+# SEO-002: real crawl file (static, served before the SPA catch-all — see
+# vercel.json). Decision (SEO-001): BudgetTracker is a private household
+# finance tool whose data lives behind sign-in, so the public deployment is
+# kept out of search indexes entirely.
+User-agent: *
+Disallow: /

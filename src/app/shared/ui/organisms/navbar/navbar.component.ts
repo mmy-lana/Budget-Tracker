@@ -12,11 +12,11 @@ import { ButtonComponent } from '../../atoms/button/button.component';
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <!-- Logo -->
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-emerald-600/30">
+          <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-emerald-600/30">
             ฿
           </div>
           <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">
-            BudgetTracker <span class="text-xs text-emerald-600 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950">2026</span>
+            BudgetTracker <span class="text-xs text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950">2026</span>
           </span>
         </div>
 

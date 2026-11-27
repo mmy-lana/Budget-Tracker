@@ -2,9 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>BudgetTracker</title>
+  <title>BudgetTracker — Household Budget &amp; Expense Tracker</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- SEO-001: real document metadata (description/OG) instead of an empty
+       title/viewport-only shell. -->
+  <meta name="description" content="BudgetTracker — private household budget, expense, savings and nalangin (shared-debt) tracking with Excel import/export and Telegram bot logging.">
+  <!-- SEO-001 decision: this is a private finance tool whose data lives behind
+       sign-in, so keep the public deployment out of search indexes (paired
+       with robots.txt / sitemap.xml). -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#059669">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BudgetTracker">
+  <meta property="og:title" content="BudgetTracker — Household Budget &amp; Expense Tracker">
+  <meta property="og:description" content="Private household budget, expense, savings and shared-debt tracking with Excel import/export and Telegram bot logging.">
+  <meta property="og:url" content="https://budget-tracker-two-ruddy.vercel.app/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="BudgetTracker — Household Budget &amp; Expense Tracker">
+  <meta name="twitter:description" content="Private household budget, expense, savings and shared-debt tracking with Excel import/export and Telegram bot logging.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <script>
     window.process = window.process || { env: {} };

@@ -51,11 +51,11 @@ export class ButtonComponent {
     };
 
     const variantMap: Record<ButtonVariant, string> = {
-      primary: 'bg-emerald-600 hover:bg-emerald-700 text-white focus:ring-emerald-500 border border-emerald-600 shadow-emerald-600/20',
+      primary: 'bg-emerald-700 hover:bg-emerald-800 text-white focus:ring-emerald-500 border border-emerald-700 shadow-emerald-700/20',
       secondary: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 focus:ring-emerald-500 border border-emerald-200/60 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/40',
       outline: 'bg-transparent text-slate-700 hover:bg-slate-50 focus:ring-emerald-500 border border-slate-300 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800',
       ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-emerald-500 border border-transparent dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
-      danger: 'bg-rose-600 hover:bg-rose-700 text-white focus:ring-rose-500 border border-rose-600 shadow-rose-600/20'
+      danger: 'bg-rose-700 hover:bg-rose-800 text-white focus:ring-rose-500 border border-rose-700 shadow-rose-700/20'
     };
 
     return `${base} ${width} ${sizeMap[this.size()]} ${variantMap[this.variant()]}`;

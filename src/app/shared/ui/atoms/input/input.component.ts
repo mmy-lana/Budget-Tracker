@@ -11,7 +11,7 @@ import { CommonModule } from '@angular/common';
         <label [for]="id()" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
           {{ label() }}
           @if (required()) {
-            <span class="text-rose-500">*</span>
+            <span class="text-rose-600">*</span>
           }
         </label>
       }
@@ -35,21 +35,21 @@ import { CommonModule } from '@angular/common';
           (blur)="onBlur()" />
 
         @if (suffixText()) {
-          <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none select-none">
+          <span class="absolute right-3.5 text-xs text-slate-500 pointer-events-none select-none">
             {{ suffixText() }}
           </span>
         }
       </div>
 
       @if (errorText()) {
-        <p class="text-xs text-rose-500 font-medium mt-0.5 flex items-center gap-1">
+        <p class="text-xs text-rose-600 font-medium mt-0.5 flex items-center gap-1">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
           {{ errorText() }}
         </p>
       } @else if (helperText()) {
-        <p class="text-xs text-slate-400 mt-0.5">{{ helperText() }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{{ helperText() }}</p>
       }
     </div>
   `
@@ -71,7 +71,7 @@ export class InputComponent {
   blur = output<void>();
 
   get inputClasses(): string {
-    const base = 'w-full rounded-xl text-sm font-medium transition-all duration-200 outline-none bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed';
+    const base = 'w-full rounded-xl text-sm font-medium transition-all duration-200 outline-none bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed';
     
     const paddingLeft = this.prefixText() ? 'pl-10' : 'pl-3.5';
     const paddingRight = this.suffixText() ? 'pr-12' : 'pr-3.5';

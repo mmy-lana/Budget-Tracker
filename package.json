@@ -1,6 +1,10 @@
 {
   "name": "budget-tracker",
   "version": "0.0.0",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -14,15 +18,11 @@
     "@angular/common": "^22.1.0",
     "@angular/compiler": "^22.1.0",
     "@angular/core": "^22.1.0",
-    "@angular/fire": "^20.0.1",
-    "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
     "@e965/xlsx": "^0.20.3",
-    "@lucide/angular": "^1.27.0",
     "chart.js": "^4.5.1",
     "firebase": "^12.16.0",
-    "ng2-charts": "^10.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -30,7 +30,7 @@
     "@angular/build": "^22.1.0",
     "@angular/cli": "^22.1.0",
     "@angular/compiler-cli": "^22.1.0",
-    "@ngx-env/builder": "^21.0.1",
+    "@ngx-env/builder": "^22.0.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^26.1.2",
     "autoprefixer": "^10.5.4",

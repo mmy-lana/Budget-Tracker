@@ -15,9 +15,9 @@ Chart.register(...registerables);
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">Expense Distribution</h2>
-          <p class="text-xs text-slate-400">Category breakdown for current cycle</p>
+          <p class="text-xs text-slate-500">Category breakdown for current cycle</p>
         </div>
-        <span class="text-sm font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-xl">
+        <span class="text-sm font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-xl">
           {{ totalAmount() | currencyIdr }}
         </span>
       </div>

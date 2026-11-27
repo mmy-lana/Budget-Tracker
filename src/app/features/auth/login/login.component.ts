@@ -51,7 +51,7 @@ import { ButtonComponent } from '../../../shared/ui/atoms/button/button.componen
 
           <div class="relative flex items-center justify-center my-6">
             <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
-            <span class="bg-white dark:bg-slate-900 px-3 text-xs text-slate-400 font-semibold uppercase tracking-wider absolute">OR</span>
+            <span class="bg-white dark:bg-slate-900 px-3 text-xs text-slate-500 font-semibold uppercase tracking-wider absolute">OR</span>
           </div>
 
           <app-button 

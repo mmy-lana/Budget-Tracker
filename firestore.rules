@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Firestore security rules — BATCH-01 (SEC-001) intended target state.
+//
+// Ownership model: every document in the covered collections carries
+// `userId` = Firebase Auth uid of its creator. Reads and writes are
+// authenticated AND owner-scoped to that uid.
+//
+// ⚠️ Deployment notes (see SECURITY_RUNBOOK.md):
+//  * Everything NOT matched below falls back to Firestore's default DENY —
+//    `users` (and any future collection) must gain rules before it is used.
+//    BATCH-02 landed the persistence/restore collections (accounts, transfers,
+//    balance_logs, nalangin_ledger, savings_targets) below.
+//  * Writers must stamp `userId` on create/update (ExpenseService does since
+//    BATCH-02). The Telegram webhook currently writes over unauthenticated
+//    Firestore REST and must be given an authenticated path (e.g. a dedicated
+//    service account or a custom token minted for a bot user) before these
+//    rules are enabled, otherwise bot-created expenses will be rejected.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function callerIsOwner() {
+      return signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    function ownerOf(resourceData) {
+      return signedIn() && resourceData.userId == request.auth.uid;
+    }
+
+    // Expenses ledger — authenticated, owner-scoped.
+    match /expenses/{expenseId} {
+      allow list, get: if ownerOf(resource.data);
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    // Pending Telegram entries keyed by chat id — authenticated, owner-scoped.
+    match /pending_telegram/{chatId} {
+      allow list, get: if ownerOf(resource.data);
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    // --- BATCH-02 collections (BUG-001 persistence + BUG-003 restore) ------
+    // Account balances, inter-account transfers, the balance-adjustment audit
+    // trail, the nalangin ledger and savings targets. The app reads these via
+    // unfiltered collection listeners (and legacy documents predate the
+    // ownership model), so reads require a signed-in user; writes are
+    // owner-scoped and ExpenseService stamps `userId` on every write.
+    match /accounts/{accountId} {
+      allow get, list: if signedIn();
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    match /transfers/{transferId} {
+      allow get, list: if signedIn();
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    match /balance_logs/{logId} {
+      allow get, list: if signedIn();
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    match /nalangin_ledger/{entryId} {
+      allow get, list: if signedIn();
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    match /savings_targets/{targetId} {
+      allow get, list: if signedIn();
+      allow create: if callerIsOwner();
+      allow update: if ownerOf(resource.data) && callerIsOwner();
+      allow delete: if ownerOf(resource.data);
+    }
+
+    // No wildcard grants: every other collection stays denied by default.
+  }
+}

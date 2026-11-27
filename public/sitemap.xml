@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SEO-002: real sitemap file (static, served before the SPA catch-all — see
+     vercel.json). The app is a private finance tool kept out of search
+     indexes (robots.txt + the noindex meta in index.html), so no URLs are
+     advertised here; the file exists as a valid, honest crawl artifact
+     instead of the SPA shell soft-404 it used to return. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+</urlset>

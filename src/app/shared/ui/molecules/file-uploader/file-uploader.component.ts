@@ -11,9 +11,13 @@ import { CommonModule } from '@angular/common';
       [class.border-emerald-500]="isDragging()"
       [class.bg-emerald-50\/50]="isDragging()"
       [class.border-slate-300]="!isDragging()"
+      role="button"
+      tabindex="0"
+      aria-label="Upload receipt photo"
       (dragover)="onDragOver($event)"
       (dragleave)="onDragLeave()"
       (drop)="onDrop($event)"
+      (keydown)="onKeydown($event, fileInput)"
       (click)="fileInput.click()">
       
       <input 
@@ -21,6 +25,7 @@ import { CommonModule } from '@angular/common';
         type="file" 
         accept="image/*" 
         class="hidden" 
+        aria-label="Upload receipt photo"
         (change)="onFileSelected($event)" />
 
       @if (previewUrl()) {
@@ -40,7 +45,7 @@ import { CommonModule } from '@angular/common';
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Upload Receipt Photo
           </p>
-          <p class="text-xs text-slate-400">PNG, JPG up to 5MB (Auto-compressed to Base64)</p>
+          <p class="text-xs text-slate-500">PNG, JPG up to 5MB (Auto-compressed to Base64)</p>
         </div>
       }
     </div>
@@ -52,6 +57,14 @@ export class FileUploaderComponent {
   imageUploaded = output<string>();
 
   isDragging = signal<boolean>(false);
+
+  // Keyboard support for the role="button" drop zone (A11Y-002).
+  onKeydown(e: KeyboardEvent, fileInput: HTMLInputElement): void {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  }
 
   onDragOver(e: DragEvent): void {
     e.preventDefault();

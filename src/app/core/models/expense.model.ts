@@ -1,6 +1,6 @@
 export type FoodSubCategory = 'ingredients' | 'cafe_coffee' | 'online_delivery' | 'resto_dining' | 'snacks';
 export type EntertainmentSubCategory = 'movies_theater' | 'events' | 'other';
-export type ExpenseSubCategory = FoodSubCategory | EntertainmentSubCategory | 'fixed' | 'vehicle' | 'utility' | 'other' | 'receivable' | 'payable';
+export type ExpenseSubCategory = FoodSubCategory | EntertainmentSubCategory | 'fixed' | 'vehicle' | 'utility' | 'other' | 'receivable' | 'payable' | 'settled_nalangin';
 
 export type ExpenseCategory = 
   | 'food' 
@@ -85,6 +85,9 @@ export interface DatabaseBackup {
   nalanginLedger: NalanginLedger[];
   savingsTargets: any[];
   transfers: AccountTransfer[];
+  // BUG-001: the balance-adjustment audit trail is part of a full backup.
+  // Optional so backups created before BATCH-02 remain valid on restore.
+  balanceLogs?: BalanceAdjustmentLog[];
 }
 
 export interface PaymentAccount {
@@ -132,7 +135,9 @@ export interface ExpenseSummary {
   totalAmount: number;
   totalItems: number;
   categoryBreakdown: Record<ExpenseCategory, number>;
-  monthlyBuffer: number;
+  // BUG-010 (BATCH-07): the former `monthlyBuffer` field was removed — the app
+  // tracks no income, so no buffer can be derived, and the old hard-coded
+  // 2,135,700 was fictional "computed" data.
   timeframeTotals: TimeframeTotals;
   warnings: BudgetCapWarning[];
 }
